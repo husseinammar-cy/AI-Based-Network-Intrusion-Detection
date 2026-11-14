@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="cards">
+    <div class="card">
+        <div class="card-label">Total Captured Records</div>
+        <div class="card-value" id="totalRecords">0</div>
+    </div>
+
+    <div class="card">
+        <div class="card-label">Normal Traffic</div>
+        <div class="card-value" id="normalCount">0</div>
+    </div>
+
+    <div class="card">
+        <div class="card-label">Detected Attacks</div>
+        <div class="card-value" id="attackCount">0</div>
+    </div>
+
+    <div class="card">
+        <div class="card-label">Detection Rate</div>
+        <div class="card-value" id="detectionRate">0%</div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="panel">
+        <h2>Traffic Distribution</h2>
+        <canvas id="trafficChart"></canvas>
+    </div>
+
+    <div class="panel">
+        <h2>Research Model Performance</h2>
+        <canvas id="researchChart"></canvas>
+    </div>
+</div>
+
+<div class="panel">
+    <h2>Recent Network Activity</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Time</th>
+                    <th>Source</th>
+                    <th>Destination</th>
+                    <th>Size</th>
+                    <th>Prediction</th>
+                </tr>
+            </thead>
+            <tbody id="recentTable"></tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+
+async function loadOverview() {
+    try {
+        const response = await fetch('/api/live-data');
+        if (!response.ok) throw new Error('Live API unavailable');
+
+        const data = await response.json();
+
+        const normal = Number(data.counts?.normal || 0);
+        const attacks = Number(data.counts?.port_scan || 0);
+        const total = Number(data.total || 0);
+
+        document.getElementById('totalRecords').textContent = total;
+        document.getElementById('normalCount').textContent = normal;
+        document.getElementById('attackCount').textContent = attacks;
+
+        const rate = total ? (attacks / total * 100).toFixed(2) : '0.00';
+
+        document.getElementById('detectionRate').textContent = rate + '%';
+
+        const rows = data.results || [];
+
+        document.getElementById('recentTable').innerHTML =
+            rows.slice(0, 8).map(row => `
+                <tr>
+                    <td>${row.time ?? '-'}</td>
+                    <td>${row.source ?? '-'}</td>
+                    <td>${row.destination ?? '-'}</td>
+                    <td>${row.size ?? '-'}</td>
+                    <td>
+                        <span class="badge ${row.prediction === 'port_scan' ? 'attack' : 'normal'}">
+                            ${row.prediction ?? '-'}
+                        </span>
+                    </td>
+                </tr>
+            `).join('') || '<tr><td colspan="5">No data available</td></tr>';
+
+        window.trafficChart.data.datasets[0].data = [normal, attacks];
+        window.trafficChart.update();
+
+    } catch (error) {
+        console.error('Overview error:', error);
+    }
+}
+
+async function loadResearchChart() {
+    try {
+        const response = await fetch('/api/research-metrics');
+        if (!response.ok) throw new Error('Research API unavailable');
+
+        const data = await response.json();
+
+        const labels = ['Static', 'Dynamic', 'Hybrid'];
+
+        const values = labels.map(name =>
+            Number(((data[name]?.accuracy || 0) * 100).toFixed(2))
+        );
+
+        window.researchChart = new Chart(
+            document.getElementById('researchChart'),
+            {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Accuracy %',
+                        data: values
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    }
+                }
+            }
+        );
+
+    } catch (error) {
+        console.error('Research chart error:', error);
+    }
+}
+
+window.trafficChart = new Chart(
+    document.getElementById('trafficChart'),
+    {
+        type: 'doughnut',
+        data: {
+            labels: ['Normal', 'Port Scan'],
+            datasets: [{
+                data: [0, 0]
+            }]
+        },
+        options: {
+            responsive: true
+        }
+    }
+);
+
+loadOverview();
+loadResearchChart();
+
+setInterval(loadOverview, 3000);
+
+</script>
+{% endblock %}

@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="cards">
+
+    <div class="card">
+        <div class="card-label">Total Records</div>
+        <div class="card-value" id="total">0</div>
+    </div>
+
+    <div class="card">
+        <div class="card-label">Normal Traffic</div>
+        <div class="card-value" id="normal">0</div>
+    </div>
+
+    <div class="card">
+        <div class="card-label">Detected Attacks</div>
+        <div class="card-value" id="attacks">0</div>
+    </div>
+
+    <div class="card">
+        <div class="card-label">Attack Traffic Share</div>
+        <div class="card-value" id="attackRate">0%</div>
+    </div>
+
+</div>
+
+
+<div class="panel">
+
+    <h2>Live Network Traffic</h2>
+
+    <p class="subtitle" style="margin-bottom:20px;">
+        Real-time AI traffic classification.
+        Automatically refreshed every 2 seconds.
+    </p>
+
+    <div class="table-wrap">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Time</th>
+                    <th>Source IP</th>
+                    <th>Destination</th>
+                    <th>Packet Size</th>
+                    <th>AI Prediction</th>
+                </tr>
+            </thead>
+
+            <tbody id="trafficTable">
+                <tr>
+                    <td colspan="5">Loading network traffic...</td>
+                </tr>
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<script>
+
+async function updateMonitoring() {
+
+    try {
+
+        const response = await fetch('/api/live-data');
+
+        if (!response.ok) {
+            throw new Error("API request failed");
+        }
+
+        const data = await response.json();
+
+        // Statistics
+        const total = Number(data.total || 0);
+
+        const normal = Number(
+            data.counts?.normal || 0
+        );
+
+        const attacks = Number(
+            data.counts?.port_scan || 0
+        );
+
+        // Attack traffic share
+        const attackRate = total > 0
+            ? ((attacks / total) * 100).toFixed(2)
+            : "0.00";
+
+
+        // Update cards
+        document.getElementById('total').textContent = total;
+
+        document.getElementById('normal').textContent = normal;
+
+        document.getElementById('attacks').textContent = attacks;
+
+        document.getElementById('attackRate').textContent =
+            attackRate + "%";
+
+
+        // Latest records returned by API
+        const records = data.results || [];
+
+        const table = document.getElementById('trafficTable');
+
+
+        if (records.length === 0) {
+
+            table.innerHTML = `
+                <tr>
+                    <td colspan="5">
+                        Waiting for network traffic...
+                    </td>
+                </tr>
+            `;
+
+            return;
+        }
+
+
+        // Build traffic table
+        table.innerHTML = records.map(row => {
+
+            const prediction = String(
+                row.prediction || "unknown"
+            ).toLowerCase();
+
+            const isAttack = prediction === "port_scan";
+
+            const badgeClass = isAttack
+                ? "attack"
+                : "normal";
+
+            const badgeText = isAttack
+                ? "PORT SCAN"
+                : prediction.toUpperCase();
+
+            return `
+                <tr>
+
+                    <td>${escapeHTML(row.time ?? "-")}</td>
+
+                    <td>${escapeHTML(row.source ?? "-")}</td>
+
+                    <td>${escapeHTML(row.destination ?? "-")}</td>
+
+                    <td>${escapeHTML(row.size ?? "-")}</td>
+
+                    <td>
+                        <span class="badge ${badgeClass}">
+                            ${badgeText}
+                        </span>
+                    </td>
+
+                </tr>
+            `;
+
+        }).join('');
+
+
+    } catch (error) {
+
+        console.error("Monitoring Error:", error);
+
+    }
+
+}
+
+
+// Prevent HTML injection from traffic data
+function escapeHTML(value) {
+
+    return String(value).replace(/[&<>"']/g, function(char) {
+
+        const entities = {
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#039;'
+        };
+
+        return entities[char];
+
+    });
+
+}
+
+
+// Initial update
+updateMonitoring();
+
+
+// Refresh every 2 seconds
+setInterval(updateMonitoring, 2000);
+
+</script>
+
+{% endblock %}

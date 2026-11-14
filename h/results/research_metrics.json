@@ -1,0 +1,59 @@
+{
+    "Static": {
+        "accuracy": 0.8913,
+        "precision_macro": 0.8936,
+        "recall_macro": 0.9091,
+        "f1_macro": 0.8905,
+        "confusion_matrix": [
+            [
+                90,
+                20
+            ],
+            [
+                0,
+                74
+            ]
+        ],
+        "features": 8,
+        "training_records": 302,
+        "testing_records": 184
+    },
+    "Dynamic": {
+        "accuracy": 0.9891,
+        "precision_macro": 0.9868,
+        "recall_macro": 0.9909,
+        "f1_macro": 0.9887,
+        "confusion_matrix": [
+            [
+                108,
+                2
+            ],
+            [
+                0,
+                74
+            ]
+        ],
+        "features": 5,
+        "training_records": 302,
+        "testing_records": 184
+    },
+    "Hybrid": {
+        "accuracy": 0.9891,
+        "precision_macro": 0.9868,
+        "recall_macro": 0.9909,
+        "f1_macro": 0.9887,
+        "confusion_matrix": [
+            [
+                108,
+                2
+            ],
+            [
+                0,
+                74
+            ]
+        ],
+        "features": 13,
+        "training_records": 302,
+        "testing_records": 184
+    }
+}

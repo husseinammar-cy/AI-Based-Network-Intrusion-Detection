@@ -1,0 +1,609 @@
+{% set static = metrics.get('Static', {}) %}
+{% set dynamic = metrics.get('Dynamic', {}) %}
+{% set hybrid = metrics.get('Hybrid', {}) %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI-NIDS | Security Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0b1120;color:#e2e8f0;font-family:Arial,sans-serif}
+.sidebar{position:fixed;width:230px;height:100vh;background:#111827;padding:30px 20px;border-right:1px solid #263247}
+.logo{font-size:25px;font-weight:bold;color:#38bdf8;margin-bottom:45px}
+.menu{color:#38bdf8;background:#1e293b;padding:14px;border-radius:8px}
+.status{margin-top:35px;color:#22c55e;font-size:13px}
+.main{margin-left:230px;padding:35px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:35px;gap:15px}
+header h1{font-size:27px}
+.live{color:#22c55e;background:#123326;padding:10px 16px;border-radius:20px;font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-bottom:25px}
+.card{background:#111c2e;padding:25px;border:1px solid #263247;border-radius:12px}
+.card p{color:#94a3b8;font-size:14px}
+.card h2{font-size:32px;margin-top:15px}
+.blue{color:#38bdf8}.green{color:#22c55e}.red{color:#ef4444}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:25px}
+.chart-box,.table-box,.research-box,.fingerprint-box{
+background:#111c2e;border:1px solid #263247;border-radius:12px;padding:25px
+}
+.chart-box h3,.table-box h3,.research-box h3,.fingerprint-box h3{margin-bottom:25px}
+.chart-container{height:250px;position:relative}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}
+th,td{padding:15px 10px;border-bottom:1px solid #263247}
+th{color:#94a3b8}
+.normal{color:#22c55e;font-weight:bold}
+.port_scan{color:#ef4444;font-weight:bold}
+.research-section,.fingerprint-section{margin-top:30px}
+.section-heading{margin-bottom:10px;font-size:22px}
+.section-description{color:#94a3b8;font-size:14px;line-height:1.7;margin-bottom:20px}
+.research-box{overflow-x:auto}
+.research-table{min-width:600px}
+.research-table th{color:#38bdf8;font-size:13px}
+.research-table td{font-size:14px}
+.research-table td:first-child{color:#cbd5e1;font-weight:bold}
+.best-result{color:#22c55e;font-weight:bold}
+.research-summary{margin-top:20px;padding:18px;background:#13243a;border:1px solid #245078;border-left:4px solid #38bdf8;border-radius:9px;color:#cbd5e1;line-height:1.8;font-size:14px}
+.research-summary strong{color:#38bdf8}
+.footer{color:#64748b;text-align:center;margin-top:30px;font-size:12px}
+
+/* FINGERPRINT DESIGN */
+.fingerprint-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin:20px 0}
+.fingerprint-card{background:#111c2e;border:1px solid #263247;border-radius:12px;padding:23px}
+.fingerprint-card p{color:#94a3b8;font-size:13px}
+.fingerprint-card h2{font-size:29px;color:#38bdf8;margin-top:13px}
+.fingerprint-box{margin-top:20px;overflow-x:auto}
+.fingerprint-table{min-width:850px}
+.fingerprint-table th{color:#38bdf8;white-space:nowrap}
+.fingerprint-table td{white-space:nowrap}
+.fingerprint-highlight{padding:20px;background:#13243a;border:1px solid #245078;border-left:4px solid #38bdf8;border-radius:9px;line-height:1.8;color:#cbd5e1}
+.fingerprint-highlight strong{color:#38bdf8;font-size:18px}
+.fingerprint-empty{color:#94a3b8;padding:18px}
+.similarity-value{color:#22c55e;font-weight:bold}
+
+@media(max-width:900px){
+.sidebar{display:none}
+.main{margin-left:0;padding:20px}
+.cards{grid-template-columns:1fr}
+.charts{grid-template-columns:1fr}
+.table-box{overflow-x:auto}
+table{min-width:600px}
+.fingerprint-cards{grid-template-columns:1fr}
+header h1{font-size:21px}
+}
+@media(max-width:500px){
+.main{padding:15px}
+header{flex-wrap:wrap}
+.live{font-size:11px}
+.research-box,.fingerprint-box{padding:15px}
+}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+<div class="logo">AI-NIDS</div>
+<div class="menu">Security Dashboard</div>
+<div class="status">● SYSTEM ONLINE</div>
+</div>
+
+<div class="main">
+
+<header>
+<div>
+<h1>Security Dashboard</h1>
+<p style="color:#94a3b8;margin-top:8px">AI Network Intrusion Detection System</p>
+</div>
+<div class="live">● LIVE MONITORING</div>
+</header>
+
+<!-- LIVE STATISTICS -->
+<section class="cards">
+<div class="card">
+<p>Total Analyzed Packets</p>
+<h2 class="blue" id="total">0</h2>
+</div>
+<div class="card">
+<p>Normal Traffic</p>
+<h2 class="green" id="normal">0</h2>
+</div>
+<div class="card">
+<p>Detected Port Scans</p>
+<h2 class="red" id="port_scan">0</h2>
+</div>
+</section>
+
+<!-- LIVE CHARTS -->
+<section class="charts">
+<div class="chart-box">
+<h3>Traffic Distribution</h3>
+<div class="chart-container"><canvas id="trafficChart"></canvas></div>
+</div>
+<div class="chart-box">
+<h3>Detection Statistics</h3>
+<div class="chart-container"><canvas id="detectionChart"></canvas></div>
+</div>
+</section>
+
+<!-- LIVE TRAFFIC -->
+<section class="table-box">
+<h3>Live Traffic Analysis</h3>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Source IP</th>
+<th>Destination IP</th>
+<th>Size</th>
+<th>AI Prediction</th>
+</tr>
+</thead>
+<tbody id="trafficTable">
+<tr><td colspan="5">Waiting for traffic...</td></tr>
+</tbody>
+</table>
+</section>
+
+<!-- ATTACK BEHAVIOR FINGERPRINTING -->
+<section class="fingerprint-section">
+
+<h2 class="section-heading">Attack Behavior Fingerprinting</h2>
+<p class="section-description">
+Behavioral analysis of captured network sessions and comparison
+of Port Scan attack fingerprints.
+</p>
+
+<div class="fingerprint-cards">
+
+<div class="fingerprint-card">
+<p>Analyzed Sessions</p>
+<h2 id="fingerprintTotalSessions">0</h2>
+</div>
+
+<div class="fingerprint-card">
+<p>Port Scan Sessions</p>
+<h2 id="fingerprintAttackSessions">0</h2>
+</div>
+
+<div class="fingerprint-card">
+<p>Attack Comparisons</p>
+<h2 id="fingerprintComparisons">0</h2>
+</div>
+
+</div>
+
+<div class="fingerprint-box">
+<h3>Closest Attack Behavior Match</h3>
+<div class="fingerprint-highlight" id="bestFingerprintMatch">
+Loading fingerprint analysis...
+</div>
+</div>
+
+<div class="fingerprint-box">
+<h3>Session Behavioral Fingerprints</h3>
+<table class="fingerprint-table">
+<thead>
+<tr>
+<th>Session</th>
+<th>Class</th>
+<th>Packets</th>
+<th>Total SYN</th>
+<th>Unique SYN Ports</th>
+<th>Average SYN Rate</th>
+<th>Max SYN / 5s</th>
+<th>Average Packet Size</th>
+</tr>
+</thead>
+<tbody id="fingerprintTable">
+<tr><td colspan="8">Loading...</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="fingerprint-box">
+<h3>Attack Session Similarity</h3>
+<table class="fingerprint-table">
+<thead>
+<tr>
+<th>Session 1</th>
+<th>Session 2</th>
+<th>Similarity Score</th>
+</tr>
+</thead>
+<tbody id="similarityTable">
+<tr><td colspan="3">Loading...</td></tr>
+</tbody>
+</table>
+
+<p class="section-description" style="margin-top:15px">
+Similarity scores represent relative comparisons between the
+captured attack sessions, not probabilities or confidence scores.
+</p>
+</div>
+
+</section>
+
+<!-- RESEARCH COMPARISON -->
+<section class="research-section">
+
+<h2 class="section-heading">Research Model Comparison</h2>
+
+<p class="section-description">
+Comparative evaluation of three Network Intrusion Detection
+approaches using the same Random Forest algorithm.
+</p>
+
+<div class="research-box">
+<h3>Model Performance Evaluation</h3>
+
+<table class="research-table">
+<thead>
+<tr>
+<th>Evaluation Metric</th>
+<th>Static</th>
+<th>Dynamic</th>
+<th>Hybrid</th>
+</tr>
+</thead>
+<tbody>
+
+<tr>
+<td>Accuracy</td>
+<td>{{ "%.2f"|format(static.get('accuracy',0)*100) }}%</td>
+<td>{{ "%.2f"|format(dynamic.get('accuracy',0)*100) }}%</td>
+<td>{{ "%.2f"|format(hybrid.get('accuracy',0)*100) }}%</td>
+</tr>
+
+<tr>
+<td>Precision</td>
+<td>{{ "%.2f"|format(static.get('precision_macro',0)*100) }}%</td>
+<td>{{ "%.2f"|format(dynamic.get('precision_macro',0)*100) }}%</td>
+<td>{{ "%.2f"|format(hybrid.get('precision_macro',0)*100) }}%</td>
+</tr>
+
+<tr>
+<td>Recall</td>
+<td>{{ "%.2f"|format(static.get('recall_macro',0)*100) }}%</td>
+<td>{{ "%.2f"|format(dynamic.get('recall_macro',0)*100) }}%</td>
+<td>{{ "%.2f"|format(hybrid.get('recall_macro',0)*100) }}%</td>
+</tr>
+
+<tr>
+<td>F1-Score</td>
+<td>{{ "%.2f"|format(static.get('f1_macro',0)*100) }}%</td>
+<td>{{ "%.2f"|format(dynamic.get('f1_macro',0)*100) }}%</td>
+<td>{{ "%.2f"|format(hybrid.get('f1_macro',0)*100) }}%</td>
+</tr>
+
+<tr>
+<td>Number of Features</td>
+<td>{{ static.get('features','—') }}</td>
+<td>{{ dynamic.get('features','—') }}</td>
+<td>{{ hybrid.get('features','—') }}</td>
+</tr>
+
+<tr>
+<td>Training Records</td>
+<td>{{ static.get('training_records','—') }}</td>
+<td>{{ dynamic.get('training_records','—') }}</td>
+<td>{{ hybrid.get('training_records','—') }}</td>
+</tr>
+
+<tr>
+<td>Testing Records</td>
+<td>{{ static.get('testing_records','—') }}</td>
+<td>{{ dynamic.get('testing_records','—') }}</td>
+<td>{{ hybrid.get('testing_records','—') }}</td>
+</tr>
+
+</tbody>
+</table>
+</div>
+
+<div class="research-summary">
+<strong>Research Findings</strong>
+
+<p>
+Dynamic Analysis accuracy:
+{{ "%.2f"|format(dynamic.get('accuracy',0)*100) }}%.
+Static Analysis accuracy:
+{{ "%.2f"|format(static.get('accuracy',0)*100) }}%.
+</p>
+
+<p>
+Hybrid Analysis accuracy:
+{{ "%.2f"|format(hybrid.get('accuracy',0)*100) }}%.
+Compare the displayed metrics to determine whether combining
+feature sets improved this evaluation.
+</p>
+
+<p><strong>Experimental Dataset:</strong>
+486 TCP packet records collected from 10 independent laboratory capture sessions.</p>
+
+<p><strong>Classification:</strong>
+Normal Traffic and Port Scan.</p>
+
+<p><strong>Algorithm:</strong> Random Forest Classifier.</p>
+</div>
+
+</section>
+
+<div class="footer">
+AI-NIDS | Artificial Intelligence Applications in Network Intrusion Detection
+</div>
+
+</div>
+
+<script>
+
+// TRAFFIC CHART
+const trafficChart = new Chart(
+document.getElementById("trafficChart"),
+{
+type:"doughnut",
+data:{
+labels:["Normal","Port Scan"],
+datasets:[{
+data:[0,0],
+backgroundColor:["#22c55e","#ef4444"],
+borderWidth:0
+}]
+},
+options:{
+responsive:true,
+maintainAspectRatio:false,
+plugins:{legend:{labels:{color:"#e2e8f0"}}}
+}
+});
+
+// DETECTION CHART
+const detectionChart = new Chart(
+document.getElementById("detectionChart"),
+{
+type:"bar",
+data:{
+labels:["Normal","Port Scan"],
+datasets:[{
+label:"Packets",
+data:[0,0],
+backgroundColor:["#22c55e","#ef4444"]
+}]
+},
+options:{
+responsive:true,
+maintainAspectRatio:false,
+scales:{
+y:{beginAtZero:true,ticks:{color:"#e2e8f0"}},
+x:{ticks:{color:"#e2e8f0"}}
+},
+plugins:{legend:{display:false}}
+}
+});
+
+// LIVE DASHBOARD
+async function updateDashboard(){
+
+try{
+
+const response=await fetch("/api/live-data");
+
+if(!response.ok) throw new Error("Failed to load live data");
+
+const data=await response.json();
+
+document.getElementById("total").textContent=data.total;
+document.getElementById("normal").textContent=data.counts.normal;
+document.getElementById("port_scan").textContent=data.counts.port_scan;
+
+trafficChart.data.datasets[0].data=[
+data.counts.normal,data.counts.port_scan
+];
+trafficChart.update();
+
+detectionChart.data.datasets[0].data=[
+data.counts.normal,data.counts.port_scan
+];
+detectionChart.update();
+
+const table=document.getElementById("trafficTable");
+table.innerHTML="";
+
+if(data.results.length===0){
+table.innerHTML='<tr><td colspan="5">Waiting for traffic...</td></tr>';
+return;
+}
+
+data.results.forEach(packet=>{
+
+const row=document.createElement("tr");
+
+const values=[
+packet.time,
+packet.source,
+packet.destination,
+packet.size+" bytes",
+packet.prediction
+];
+
+values.forEach((value,index)=>{
+
+const cell=document.createElement("td");
+cell.textContent=value;
+
+if(index===4) cell.className=packet.prediction;
+
+row.appendChild(cell);
+
+});
+
+table.appendChild(row);
+
+});
+
+}catch(error){
+console.error("Dashboard update error:",error);
+}
+
+}
+
+// BEHAVIOR FINGERPRINTING
+async function updateBehaviorFingerprints(){
+
+try{
+
+const response=await fetch("/api/behavior-fingerprints");
+
+if(!response.ok) throw new Error("Fingerprint API error");
+
+const data=await response.json();
+
+document.getElementById("fingerprintTotalSessions").textContent=
+data.total_sessions??0;
+
+document.getElementById("fingerprintAttackSessions").textContent=
+data.total_attack_sessions??0;
+
+document.getElementById("fingerprintComparisons").textContent=
+data.total_comparisons??0;
+
+// BEST MATCH
+const bestBox=document.getElementById("bestFingerprintMatch");
+bestBox.textContent="";
+
+if(data.best_match){
+
+const best=data.best_match;
+
+const strong=document.createElement("strong");
+
+strong.textContent=
+best.session_1+" ↔ "+best.session_2+
+" | "+Number(best.similarity_score).toFixed(2)+"%";
+
+bestBox.appendChild(strong);
+
+const description=document.createElement("p");
+
+description.style.marginTop="10px";
+
+description.textContent=
+"Highest relative behavioral similarity among the recorded attack sessions.";
+
+bestBox.appendChild(description);
+
+}else{
+
+bestBox.textContent="No attack comparisons available.";
+
+}
+
+// FINGERPRINT TABLE
+const fingerprintTable=document.getElementById("fingerprintTable");
+fingerprintTable.innerHTML="";
+
+if(!data.fingerprints || data.fingerprints.length===0){
+
+fingerprintTable.innerHTML=
+'<tr><td colspan="8">No fingerprint records available.</td></tr>';
+
+}else{
+
+data.fingerprints.forEach(item=>{
+
+const row=document.createElement("tr");
+
+const values=[
+item.capture_id,
+item.label,
+item.packet_count,
+item.total_syn_packets,
+item.max_unique_syn_ports,
+Number(item.avg_syn_rate??0).toFixed(2),
+item.max_window_syn_count,
+Number(item.avg_packet_size??0).toFixed(2)
+];
+
+values.forEach((value,index)=>{
+
+const cell=document.createElement("td");
+cell.textContent=value??"—";
+
+if(index===1){
+cell.className=item.label==="port_scan"?"port_scan":"normal";
+}
+
+row.appendChild(cell);
+
+});
+
+fingerprintTable.appendChild(row);
+
+});
+
+}
+
+// SIMILARITY TABLE
+const similarityTable=document.getElementById("similarityTable");
+similarityTable.innerHTML="";
+
+if(!data.similarities || data.similarities.length===0){
+
+similarityTable.innerHTML=
+'<tr><td colspan="3">No similarity comparisons available.</td></tr>';
+
+}else{
+
+const sorted=[...data.similarities].sort(
+(a,b)=>Number(b.similarity_score)-Number(a.similarity_score)
+);
+
+sorted.forEach(item=>{
+
+const row=document.createElement("tr");
+
+const values=[
+item.session_1,
+item.session_2,
+Number(item.similarity_score).toFixed(2)+"%"
+];
+
+values.forEach((value,index)=>{
+
+const cell=document.createElement("td");
+cell.textContent=value;
+
+if(index===2) cell.className="similarity-value";
+
+row.appendChild(cell);
+
+});
+
+similarityTable.appendChild(row);
+
+});
+
+}
+
+}catch(error){
+
+console.error("Fingerprint error:",error);
+
+document.getElementById("bestFingerprintMatch").textContent=
+"Unable to load fingerprint data. Check Flask API.";
+
+}
+
+}
+
+updateDashboard();
+updateBehaviorFingerprints();
+
+setInterval(updateDashboard,2000);
+
+</script>
+
+</body>
+</html>

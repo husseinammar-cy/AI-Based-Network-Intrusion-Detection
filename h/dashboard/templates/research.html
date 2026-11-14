@@ -1,0 +1,241 @@
+@'
+{% extends "base.html" %}
+
+{% block content %}
+
+<style>
+.research-section {
+    margin-top: 25px;
+}
+
+.model-card {
+    background: #111c30;
+    border: 1px solid #263650;
+    border-radius: 14px;
+    padding: 22px;
+    margin-bottom: 25px;
+}
+
+.model-card h3 {
+    color: #60a5fa;
+    font-size: 20px;
+    margin-bottom: 20px;
+}
+
+.chart-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.chart-box {
+    background: #0b1424;
+    border: 1px solid #263650;
+    border-radius: 12px;
+    padding: 15px;
+}
+
+.chart-box h4 {
+    color: #cbd5e1;
+    text-align: center;
+    margin-bottom: 15px;
+}
+
+.chart-box img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 8px;
+}
+
+@media (max-width: 768px) {
+    .chart-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+<div class="panel">
+    <h2>Research Objective</h2>
+    <p style="color:#cbd5e1;line-height:1.8;">
+        This research evaluates the performance of Static, Dynamic, and Hybrid
+        Network Traffic Analysis using the same Random Forest classification algorithm.
+        The objective is to investigate whether combining packet-level and
+        behavioral features improves intrusion detection performance.
+    </p>
+</div>
+
+<div class="panel">
+    <h2>Model Performance Comparison</h2>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Metric</th>
+                    <th>Static</th>
+                    <th>Dynamic</th>
+                    <th>Hybrid</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <tr>
+                    <td>Accuracy</td>
+                    <td>{{ "%.2f"|format(static.get('accuracy', 0) * 100) }}%</td>
+                    <td>{{ "%.2f"|format(dynamic.get('accuracy', 0) * 100) }}%</td>
+                    <td>{{ "%.2f"|format(hybrid.get('accuracy', 0) * 100) }}%</td>
+                </tr>
+
+                <tr>
+                    <td>Macro Precision</td>
+                    <td>{{ "%.2f"|format(static.get('precision_macro', 0) * 100) }}%</td>
+                    <td>{{ "%.2f"|format(dynamic.get('precision_macro', 0) * 100) }}%</td>
+                    <td>{{ "%.2f"|format(hybrid.get('precision_macro', 0) * 100) }}%</td>
+                </tr>
+
+                <tr>
+                    <td>Macro Recall</td>
+                    <td>{{ "%.2f"|format(static.get('recall_macro', 0) * 100) }}%</td>
+                    <td>{{ "%.2f"|format(dynamic.get('recall_macro', 0) * 100) }}%</td>
+                    <td>{{ "%.2f"|format(hybrid.get('recall_macro', 0) * 100) }}%</td>
+                </tr>
+
+                <tr>
+                    <td>Macro F1-score</td>
+                    <td>{{ "%.2f"|format(static.get('f1_macro', 0) * 100) }}%</td>
+                    <td>{{ "%.2f"|format(dynamic.get('f1_macro', 0) * 100) }}%</td>
+                    <td>{{ "%.2f"|format(hybrid.get('f1_macro', 0) * 100) }}%</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="panel">
+        <h2>Accuracy Comparison</h2>
+        <canvas id="accuracyChart"></canvas>
+    </div>
+
+    <div class="panel">
+        <h2>F1-score Comparison</h2>
+        <canvas id="f1Chart"></canvas>
+    </div>
+</div>
+
+<div class="panel research-section">
+    <h2>Detailed Model Evaluation</h2>
+    <p style="color:#94a3b8;line-height:1.8;">
+        Confusion matrices and feature importance results for each analysis approach.
+    </p>
+</div>
+
+<div class="model-card">
+    <h3>01 — Static Analysis</h3>
+
+    <div class="chart-grid">
+        <div class="chart-box">
+            <h4>Confusion Matrix</h4>
+            <img src="{{ url_for('static', filename='research/static_confusion_matrix.png') }}"
+                 alt="Static Confusion Matrix">
+        </div>
+
+        <div class="chart-box">
+            <h4>Feature Importance</h4>
+            <img src="{{ url_for('static', filename='research/static_feature_importance.png') }}"
+                 alt="Static Feature Importance">
+        </div>
+    </div>
+</div>
+
+<div class="model-card">
+    <h3>02 — Dynamic Analysis</h3>
+
+    <div class="chart-grid">
+        <div class="chart-box">
+            <h4>Confusion Matrix</h4>
+            <img src="{{ url_for('static', filename='research/dynamic_confusion_matrix.png') }}"
+                 alt="Dynamic Confusion Matrix">
+        </div>
+
+        <div class="chart-box">
+            <h4>Feature Importance</h4>
+            <img src="{{ url_for('static', filename='research/dynamic_feature_importance.png') }}"
+                 alt="Dynamic Feature Importance">
+        </div>
+    </div>
+</div>
+
+<div class="model-card">
+    <h3>03 — Hybrid Analysis</h3>
+
+    <div class="chart-grid">
+        <div class="chart-box">
+            <h4>Confusion Matrix</h4>
+            <img src="{{ url_for('static', filename='research/hybrid_confusion_matrix.png') }}"
+                 alt="Hybrid Confusion Matrix">
+        </div>
+
+        <div class="chart-box">
+            <h4>Feature Importance</h4>
+            <img src="{{ url_for('static', filename='research/hybrid_feature_importance.png') }}"
+                 alt="Hybrid Feature Importance">
+        </div>
+    </div>
+</div>
+
+<div class="panel">
+    <h2>Research Interpretation</h2>
+    <p style="color:#cbd5e1;line-height:1.9;">
+        The experimental results show that Dynamic Analysis achieved the strongest
+        performance in the current dataset. Hybrid Analysis did not outperform
+        Dynamic Analysis in these experiments. These findings are limited to the
+        collected laboratory traffic sessions and should not be interpreted as
+        proof of general performance on all real-world networks.
+    </p>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const accuracyValues = [
+    {{ static.get('accuracy', 0) * 100 }},
+    {{ dynamic.get('accuracy', 0) * 100 }},
+    {{ hybrid.get('accuracy', 0) * 100 }}
+];
+
+const f1Values = [
+    {{ static.get('f1_macro', 0) * 100 }},
+    {{ dynamic.get('f1_macro', 0) * 100 }},
+    {{ hybrid.get('f1_macro', 0) * 100 }}
+];
+
+function createChart(id, label, values) {
+    new Chart(document.getElementById(id), {
+        type: 'bar',
+        data: {
+            labels: ['Static', 'Dynamic', 'Hybrid'],
+            datasets: [{
+                label: label,
+                data: values
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100
+                }
+            }
+        }
+    });
+}
+
+createChart('accuracyChart', 'Accuracy %', accuracyValues);
+createChart('f1Chart', 'Macro F1-score %', f1Values);
+</script>
+{% endblock %}
+'@ | Set-Content .\dashboard\templates\research.html -Encoding UTF8

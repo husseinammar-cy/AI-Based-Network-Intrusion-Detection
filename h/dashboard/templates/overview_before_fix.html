@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="cards">
+    <div class="card">
+        <div class="card-label">Total Captured Records</div>
+        <div class="card-value" id="totalRecords">0</div>
+    </div>
+
+    <div class="card">
+        <div class="card-label">Normal Traffic</div>
+        <div class="card-value" id="normalCount">0</div>
+    </div>
+
+    <div class="card">
+        <div class="card-label">Detected Attacks</div>
+        <div class="card-value" id="attackCount">0</div>
+    </div>
+
+    <div class="card">
+        <div class="card-label">Detection Rate</div>
+        <div class="card-value" id="detectionRate">0%</div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="panel">
+        <h2>Traffic Distribution</h2>
+        <canvas id="trafficChart"></canvas>
+    </div>
+
+    <div class="panel">
+        <h2>Research Model Performance</h2>
+        <canvas id="researchChart"></canvas>
+    </div>
+</div>
+
+<div class="panel">
+    <h2>Recent Network Activity</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Time</th>
+                    <th>Source</th>
+                    <th>Destination</th>
+                    <th>Size</th>
+                    <th>Prediction</th>
+                </tr>
+            </thead>
+            <tbody id="recentTable"></tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function loadOverview() {
+    try {
+        const response = await fetch('/api/live-data');
+        const data = await response.json();
+
+        document.getElementById('totalRecords').textContent = data.total || 0;
+        document.getElementById('normalCount').textContent = data.normal || 0;
+        document.getElementById('attackCount').textContent = data.attacks || 0;
+
+        const total = data.total || 0;
+        const rate = total ? ((data.attacks || 0) / total * 100).toFixed(1) : 0;
+
+        document.getElementById('detectionRate').textContent = rate + '%';
+
+        const rows = data.records || [];
+
+        document.getElementById('recentTable').innerHTML =
+            rows.slice(-8).reverse().map(row => `
+                <tr>
+                    <td>${row.time ?? '-'}</td>
+                    <td>${row.source ?? '-'}</td>
+                    <td>${row.destination ?? '-'}</td>
+                    <td>${row.size ?? '-'}</td>
+                    <td>
+                        <span class="badge ${row.prediction === 'port_scan' ? 'attack' : 'normal'}">
+                            ${row.prediction ?? '-'}
+                        </span>
+                    </td>
+                </tr>
+            `).join('') || '<tr><td colspan="5">No data available</td></tr>';
+
+        if (window.trafficChart) {
+            window.trafficChart.data.datasets[0].data = [
+                data.normal || 0,
+                data.attacks || 0
+            ];
+            window.trafficChart.update();
+        }
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+async function loadResearchChart() {
+    try {
+        const response = await fetch('/api/research-metrics');
+        const data = await response.json();
+
+        const labels = ['Static', 'Dynamic', 'Hybrid'];
+        const values = labels.map(name =>
+            ((data[name]?.accuracy || 0) * 100).toFixed(2)
+        );
+
+        new Chart(document.getElementById('researchChart'), {
+            type: 'bar',
+            data: {
+                labels,
+                datasets: [{
+                    label: 'Accuracy %',
+                    data: values
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: { y: { beginAtZero: true, max: 100 } }
+            }
+        });
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+window.trafficChart = new Chart(document.getElementById('trafficChart'), {
+    type: 'doughnut',
+    data: {
+        labels: ['Normal', 'Attacks'],
+        datasets: [{
+            data: [0, 0]
+        }]
+    },
+    options: { responsive: true }
+});
+
+loadOverview();
+loadResearchChart();
+setInterval(loadOverview, 3000);
+</script>
+{% endblock %}

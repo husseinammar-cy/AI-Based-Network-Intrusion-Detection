@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="cards">
+    <div class="card">
+        <div class="card-label">Total Sessions</div>
+        <div class="card-value" id="sessions">0</div>
+    </div>
+
+    <div class="card">
+        <div class="card-label">Attack Sessions</div>
+        <div class="card-value" id="attackSessions">0</div>
+    </div>
+
+    <div class="card">
+        <div class="card-label">Comparisons</div>
+        <div class="card-value" id="comparisons">0</div>
+    </div>
+
+    <div class="card">
+        <div class="card-label">Best Similarity</div>
+        <div class="card-value" id="bestSimilarity">0%</div>
+    </div>
+</div>
+
+<div class="panel">
+    <h2>Closest Attack Behavior Match</h2>
+    <div id="bestMatch" class="empty">Loading fingerprint data...</div>
+</div>
+
+<div class="panel">
+    <h2>Behavioral Fingerprints</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Session</th>
+                    <th>Label</th>
+                    <th>Packets</th>
+                    <th>Average Size</th>
+                    <th>Total SYN</th>
+                    <th>Max Unique SYN Ports</th>
+                    <th>Average SYN Rate</th>
+                </tr>
+            </thead>
+            <tbody id="fingerprintTable"></tbody>
+        </table>
+    </div>
+</div>
+
+<div class="panel">
+    <h2>Attack Session Similarity Analysis</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>First Session</th>
+                    <th>Second Session</th>
+                    <th>Similarity Score</th>
+                </tr>
+            </thead>
+            <tbody id="similarityTable"></tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function loadFingerprints() {
+    try {
+        const response = await fetch('/api/behavior-fingerprints');
+        const data = await response.json();
+
+        document.getElementById('sessions').textContent = data.total_sessions || 0;
+        document.getElementById('attackSessions').textContent = data.total_attack_sessions || 0;
+        document.getElementById('comparisons').textContent = data.total_comparisons || 0;
+
+        const best = data.best_match;
+
+        if (best) {
+            document.getElementById('bestSimilarity').textContent =
+                Number(best.similarity_score).toFixed(2) + '%';
+
+            document.getElementById('bestMatch').innerHTML = `
+                <div style="font-size:20px;color:#38bdf8;margin-bottom:12px;">
+                    ${best.session_1} ↔ ${best.session_2}
+                </div>
+                <div style="font-size:30px;font-weight:bold;">
+                    ${Number(best.similarity_score).toFixed(2)}%
+                </div>
+                <p class="subtitle">Highest similarity among the available attack sessions.</p>
+            `;
+        } else {
+            document.getElementById('bestMatch').textContent = 'No comparison data available.';
+        }
+
+        document.getElementById('fingerprintTable').innerHTML =
+            (data.fingerprints || []).map(row => `
+                <tr>
+                    <td>${row.capture_id ?? '-'}</td>
+                    <td>${row.label ?? '-'}</td>
+                    <td>${row.packet_count ?? 0}</td>
+                    <td>${row.avg_packet_size ?? 0}</td>
+                    <td>${row.total_syn ?? 0}</td>
+                    <td>${row.max_unique_syn_dst_ports ?? 0}</td>
+                    <td>${row.avg_syn_rate ?? 0}</td>
+                </tr>
+            `).join('') || '<tr><td colspan="7">No fingerprint data available.</td></tr>';
+
+        document.getElementById('similarityTable').innerHTML =
+            (data.similarities || []).map(row => `
+                <tr>
+                    <td>${row.session_1 ?? '-'}</td>
+                    <td>${row.session_2 ?? '-'}</td>
+                    <td>${Number(row.similarity_score || 0).toFixed(2)}%</td>
+                </tr>
+            `).join('') || '<tr><td colspan="3">No similarity data available.</td></tr>';
+
+    } catch (error) {
+        console.error(error);
+        document.getElementById('bestMatch').textContent = 'Unable to load fingerprint data.';
+    }
+}
+
+loadFingerprints();
+</script>
+{% endblock %}
