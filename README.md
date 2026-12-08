@@ -86,3 +86,13 @@
 
 ---
 **مشروع أكاديمي لأغراض التعليم والبحث والتجارب الأمنية داخل بيئة مختبرية.**
+
+
+<!-- author-footer -->
+---
+
+<div align="center">
+
+**Developed by [Hussein Ammar](https://github.com/husseinammr)** · حسين عمار
+
+</div>
