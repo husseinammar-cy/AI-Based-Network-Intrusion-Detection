@@ -82,7 +82,7 @@
 - **إعداد الطالب:** حسين عمار هاني
 - **المجموعة:** B1
 - **المادة:** Network Security
-- **GitHub:** [husseinammr](https://github.com/husseinammr)
+- **GitHub:** [husseinammar-cy](https://github.com/husseinammar-cy)
 
 ---
 **مشروع أكاديمي لأغراض التعليم والبحث والتجارب الأمنية داخل بيئة مختبرية.**
@@ -93,6 +93,6 @@
 
 <div align="center">
 
-**Developed by [Hussein Ammar](https://github.com/husseinammr)** · حسين عمار
+**Developed by [Hussein Ammar](https://github.com/husseinammar-cy)** · حسين عمار
 
 </div>
