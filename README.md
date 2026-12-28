@@ -1,3 +1,13 @@
+<!-- banner -->
+<p align="center"><img src="docs/banner.svg" alt="AI Network Intrusion Detection" width="100%"></p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/Flask-000000?style=flat-square&logo=flask&logoColor=white" alt="Flask">
+  <img src="https://img.shields.io/badge/scikit--learn-F7931E?style=flat-square&logo=scikitlearn&logoColor=white" alt="scikit-learn">
+</p>
+<!-- /banner -->
+
 # نظام كشف التسلل إلى الشبكات باستخدام الذكاء الاصطناعي
 ### AI-Based Network Intrusion Detection System
 
